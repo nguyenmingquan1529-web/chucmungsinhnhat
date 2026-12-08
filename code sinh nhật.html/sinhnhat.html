@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gửi vợ iu 🩷</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: radial-gradient(circle at center, #1a0b14 0%, #090408 100%);
+      color: #fff;
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Canvas trái tim pixel chạy từ dưới lên trên nền */
+    #pixel-hearts-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Canvas bánh kem drone 3 tầng sắc nét có số 17 ở lớp sau chữ "Chúc mừng sinh nhật" */
+    #cake-drone-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #cake-drone-canvas.active {
+      opacity: 1;
+    }
+
+    /* Canvas chữ "Chúc mừng sinh nhật" tạo từ hạt bụi bay từ bên trái qua */
+    #birthday-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #birthday-canvas.active {
+      opacity: 1;
+    }
+
+    /* 1. Trang đầu tiên: Minh Quân -> Gửi đến Thảo My + con bướm ngay trên chữ */
+    .intro-dedication {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .intro-dedication.fade-out {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.96);
+    }
+
+    .intro-line {
+      font-family: 'Dancing Script', 'Snell Roundhand', 'Zapfino', cursive;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .intro-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .intro-sender {
+      font-size: clamp(36px, 6.2vw, 58px);
+      color: #ffe3eb;
+      text-shadow: 0 0 18px rgba(255, 155, 190, 0.55), 0 3px 12px rgba(0, 0, 0, 0.65);
+      margin-bottom: 4px;
+      transform: rotate(-2deg);
+    }
+
+    .intro-recipient-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .intro-recipient {
+      font-size: clamp(46px, 8.2vw, 80px);
+      letter-spacing: 1px;
+      background: linear-gradient(120deg, #fff0f5 0%, #ff9ebb 48%, #ffd6e5 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 20px rgba(255, 105, 180, 0.7)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7));
+      transform: rotate(-1.5deg);
+      padding: 8px 18px 8px 8px;
+    }
+
+    .inline-butterfly-svg {
+      position: absolute;
+      right: -76px;
+      top: -54px;
+      width: clamp(135px, 19vw, 195px);
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 0 14px rgba(255, 130, 185, 0.55));
+      animation: butterflyHoverOnText 4.2s ease-in-out infinite;
+    }
+
+    .wing-motion-group {
+      transform-origin: 96px 134px;
+      animation: wingGentleBeat 2.1s ease-in-out infinite;
+    }
+
+    .sparkle-trail-group {
+      animation: sparklePulse 2.6s ease-in-out infinite;
+    }
+
+    @keyframes wingGentleBeat {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(-5deg) scale(0.96, 1.03); }
+    }
+
+    @keyframes butterflyHoverOnText {
+      0%, 100% { transform: translate(0px, 0px) rotate(-1deg); }
+      50% { transform: translate(3px, -7px) rotate(2deg); }
+    }
+
+    @keyframes sparklePulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    /* 2. Cửa sổ nhập mật khẩu nằm chính giữa */
+    .login-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      z-index: 12;
+      background: rgba(34, 14, 27, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 182, 193, 0.45);
+      border-radius: 22px;
+      padding: 28px 24px;
+      width: 90%;
+      max-width: 350px;
+      text-align: center;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 105, 180, 0.32);
+
+      opacity: 0;
+      transform: translate(-50%, -44%) scale(0.94);
+      pointer-events: none;
+      transition: all 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .login-box.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .login-box h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #ffd1dc;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .login-box p {
+      font-size: 13px;
+      color: #f4acb7;
+      margin-bottom: 18px;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 182, 193, 0.4);
+      background: rgba(15, 5, 12, 0.72);
+      color: #ffe5ec;
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 3px;
+      outline: none;
+      margin-bottom: 14px;
+      transition: 0.3s;
+    }
+
+    input::placeholder {
+      letter-spacing: 0px;
+      color: rgba(255, 182, 193, 0.45);
+      font-size: 14px;
+    }
+
+    input:focus {
+      border-color: #ff85a2;
+      box-shadow: 0 0 12px rgba(255, 133, 162, 0.4);
+    }
+
+    button {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff85a2, #ff477e);
+      color: #fff;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.3s;
+      box-shadow: 0 4px 15px rgba(255, 71, 126, 0.35);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 71, 126, 0.55);
+    }
+
+    .error {
+      color: #ff758f;
+      font-size: 12.5px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* 6 hình ảnh xuất hiện ở hai bên xung quanh trang web */
+    .floating-photos {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .floating-photos.active {
+      display: block;
+    }
+
+    .photo-item {
+      position: absolute;
+      width: 145px;
+      height: 110px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 182, 193, 0.5);
+      box-shadow: 0 12px 28px rgba(255, 105, 180, 0.25);
+      background: rgba(30, 12, 22, 0.7);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .photo-item.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pos-left-top {
+      top: 5%;
+      left: 4%;
+      animation: floatA 6s ease-in-out infinite;
+    }
+    .pos-left-mid {
+      top: 43%;
+      left: 3%;
+      animation: floatB 6.8s ease-in-out infinite;
+    }
+    .pos-left-bot {
+      bottom: 5%;
+      left: 5%;
+      animation: floatA 6.4s ease-in-out infinite;
+    }
+    .pos-right-top {
+      top: 6%;
+      right: 4%;
+      animation: floatB 7s ease-in-out infinite;
+    }
+    .pos-right-mid {
+      top: 44%;
+      right: 3%;
+      animation: floatA 6.6s ease-in-out infinite;
+    }
+    .pos-right-bot {
+      bottom: 5%;
+      right: 5%;
+      animation: floatB 7.2s ease-in-out infinite;
+    }
+
+    @keyframes floatA {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    @keyframes floatB {
+      0%, 100% { transform: translateY(0px) rotate(2deg); }
+      50% { transform: translateY(10px) rotate(-1.5deg); }
+    }
+
+    /* Giao diện Bức Thư Đánh Máy ở giữa */
+    .letter-card {
+      display: none;
+      position: relative;
+      z-index: 20;
+      background: rgba(32, 12, 24, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 182, 193, 0.45);
+      border-radius: 22px;
+      padding: 28px 28px 26px;
+      width: 92%;
+      max-width: 500px;
+      text-align: left;
+      box-shadow: 0 20px 50px rgba(255, 105, 180, 0.35);
+      animation: fadeInScale 0.8s ease forwards;
+    }
+
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .letter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 182, 193, 0.25);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .header-greeting-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .signature-greeting {
+      font-family: 'Dancing Script', 'Snell Roundhand', 'Zapfino', cursive;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 1px;
+      color: #ff9ebb;
+      text-shadow: 0 0 16px rgba(255, 105, 180, 0.55);
+      transform: rotate(-2.5deg);
+      display: inline-block;
+    }
+
+    .pink-heart-badge {
+      font-size: 24px;
+      line-height: 1;
+      filter: drop-shadow(0 0 10px rgba(255, 130, 180, 0.75));
+      animation: heartbeat 1.4s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    /* Vùng hiển thị chữ đánh máy */
+    .typewriter-content {
+      font-size: 15.5px;
+      line-height: 1.78;
+      color: #ffe5ec;
+      min-height: 190px;
+      white-space: pre-line;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 17px;
+      background-color: #ff85a2;
+      margin-left: 3px;
+      vertical-align: middle;
+      animation: blink 0.75s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Chỉ giữ lại dòng chữ "Người xấu bụng" ở cuối thư */
+    .letter-signoff {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      padding-right: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .letter-signoff.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .bad-belly-note {
+      font-family: 'Dancing Script', 'Snell Roundhand', 'Zapfino', cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffd6e5;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 12px rgba(255, 130, 175, 0.45);
+    }
+
+    .replay-btn {
+      margin-top: 18px;
+      background: rgba(255, 182, 193, 0.15);
+      border: 1px solid rgba(255, 182, 193, 0.3);
+      color: #ffd1dc;
+      box-shadow: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    .replay-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .replay-btn:hover {
+      background: rgba(255, 133, 162, 0.3);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 900px) {
+      .inline-butterfly-svg { right: -42px; top: -40px; width: 115px; }
+      .photo-item { width: 95px; height: 72px; }
+      .pos-left-top { top: 2%; left: 2%; }
+      .pos-left-mid { top: 45%; left: 1.5%; }
+      .pos-left-bot { bottom: 2%; left: 2%; }
+      .pos-right-top { top: 2%; right: 2%; }
+      .pos-right-mid { top: 45%; right: 1.5%; }
+      .pos-right-bot { bottom: 2%; right: 2%; }
+      .letter-card { padding: 22px 18px; }
+      .signature-greeting { font-size: 32px; }
+      .typewriter-content { font-size: 14.5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas trái tim pixel chạy từ dưới lên trên nền -->
+  <canvas id="pixel-hearts-canvas"></canvas>
+
+  <!-- 1. Trang đầu tiên: Minh Quân -> Gửi đến Thảo My + con bướm ngay trên chữ -->
+  <div class="intro-dedication" id="intro-dedication">
+    <div class="intro-line intro-sender" id="intro-sender">Minh Quân</div>
+    <div class="intro-line intro-recipient-wrap" id="intro-recipient-wrap">
+      <span class="intro-recipient" id="intro-recipient">Gửi đến Thảo My</span>
+
+      <svg class="inline-butterfly-svg" viewBox="0 0 240 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M4 178 C36 168, 66 154, 92 138" stroke="#ffc2d6" stroke-width="1.6" stroke-linecap="round" />
+
+        <g class="wing-motion-group">
+          <path d="M98 130 C112 72, 152 24, 174 22 C180 21, 176 36, 178 44 C184 56, 185 76, 168 98 C150 120, 122 128, 98 130 Z"
+                fill="rgba(255, 158, 196, 0.24)" stroke="#ffe5ee" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M104 126 C126 94, 150 64, 172 36" stroke="#ffc2d6" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.85" />
+          <path d="M116 122 C136 102, 156 86, 172 74" stroke="#ffc2d6" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.7" />
+
+          <path d="M98 134 C126 132, 168 144, 172 162 C175 175, 156 177, 144 170 C128 160, 112 146, 98 134 Z"
+                fill="rgba(255, 115, 168, 0.2)" stroke="#ff9ebb" stroke-width="2.1" stroke-linejoin="round" />
+          <path d="M104 136 C126 144, 146 154, 164 164" stroke="#ffd6e5" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.75" />
+
+          <path d="M92 138 C102 131, 114 123, 124 115" stroke="#fff0f5" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M118 118 C112 96, 102 78, 86 70" stroke="#ffd6e5" stroke-width="1.4" stroke-linecap="round" />
+          <path d="M122 116 C124 94, 122 76, 114 62" stroke="#ffd6e5" stroke-width="1.4" stroke-linecap="round" />
+          <circle cx="86" cy="70" r="2.6" fill="#ffe5ee" />
+          <circle cx="114" cy="62" r="2.6" fill="#ffe5ee" />
+        </g>
+
+        <g class="sparkle-trail-group">
+          <path d="M198 62 C198.8 70, 200.5 71.7, 208 72.5 C200.5 73.3, 198.8 75, 198 83 C197.2 75, 195.5 73.3, 188 72.5 C195.5 71.7, 197.2 70, 198 62 Z"
+                fill="#ffe5ee" />
+          <path d="M188 64 L190 66" stroke="#ffc2d6" stroke-width="1.1" />
+          <circle cx="216" cy="82" r="1.5" fill="#ffd6e5" />
+          <path d="M224 98 C224.5 102, 225.5 103, 229.5 103.5 C225.5 104, 224.5 105, 224 109 C223.5 105, 222.5 104, 218.5 103.5 C222.5 103, 223.5 102, 224 98 Z"
+                fill="#ffb3cf" />
+          <circle cx="228" cy="122" r="1.6" fill="#ffe5ee" />
+          <circle cx="222" cy="140" r="1.4" fill="#ff9ebb" />
+          <path d="M208 152 C208.5 156.5, 209.5 157.5, 214 158 C209.5 158.5, 208.5 159.5, 208 164 C207.5 159.5, 206.5 158.5, 202 158 C206.5 157.5, 207.5 156.5, 208 152 Z"
+                fill="#ffe5ee" />
+          <circle cx="192" cy="167" r="1.5" fill="#ffd6e5" />
+          <circle cx="177" cy="175" r="1.3" fill="#ff9ebb" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 2A. Canvas bánh kem drone 3 tầng sắc nét có số 17 ở lớp sau chữ "Chúc mừng sinh nhật" -->
+  <canvas id="cake-drone-canvas"></canvas>
+
+  <!-- 2B. Canvas chữ "Chúc mừng sinh nhật" tạo từ hạt bụi bay từ bên trái qua -->
+  <canvas id="birthday-canvas"></canvas>
+
+  <!-- 6 ảnh xung quanh sau khi mở mật khẩu -->
+  <div class="floating-photos" id="floating-photos">
+    <div class="photo-item pos-left-top"><img src="1.JPG" alt="" /></div>
+    <div class="photo-item pos-left-mid"><img src="2.JPG" alt="" /></div>
+    <div class="photo-item pos-left-bot"><img src="3.JPG" alt="" /></div>
+    <div class="photo-item pos-right-top"><img src="4.JPG" alt="" /></div>
+    <div class="photo-item pos-right-mid"><img src="5.JPG" alt="" /></div>
+    <div class="photo-item pos-right-bot"><img src="6.JPG" alt="" /></div>
+  </div>
+
+  <!-- 3. Cửa sổ nhập mật khẩu (hiện sau 3s kể từ khi bánh kem hình thành) -->
+  <div class="login-box" id="login-box">
+    <h2>✨ Nhập Mật Khẩu ✨</h2>
+    <p>Mở khóa món quà bí mật dành cho bạn</p>
+    <input type="password" id="password-input" placeholder="Nhập mật khẩu..." />
+    <button onclick="checkPassword()">Mở Quà 💌</button>
+    <div class="error" id="error-msg">Mật khẩu chưa đúng rồi, thử lại nhé!</div>
+  </div>
+
+  <!-- 4. Thư đánh máy sau khi nhập đúng mật khẩu -->
+  <div class="letter-card" id="letter-card">
+    <div class="letter-header">
+      <div class="header-greeting-wrap">
+        <span class="signature-greeting">Gửi vợ iu</span>
+        <span class="pink-heart-badge" aria-label="trái tim màu hồng">🩷</span>
+      </div>
+      <span style="font-size: 22px;">🎂</span>
+    </div>
+
+    <div class="typewriter-content">
+      <span id="typed-text"></span><span class="cursor" id="cursor"></span>
+    </div>
+
+    <div class="letter-signoff" id="letter-signoff">
+      <div class="bad-belly-note">Người xấu bụng</div>
+    </div>
+
+    <button class="replay-btn" id="replay-btn" onclick="location.reload()">Xem lại từ đầu ✨</button>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. CÀI ĐẶT MẬT KHẨU, CHỮ KÝ, 6 ẢNH & LỜI CHÚC
+    // ==========================================
+    const MAT_KHAU_DUNG = "04102025";
+    const DONG_CHU_1 = "Minh Quân";
+    const DONG_CHU_2 = "Gửi đến Thảo My";
+    const CHU_KY_FULL_TRANG = "Chúc mừng sinh nhật";
+
+    const DANH_SACH_ANH = [
+      "1.JPG",
+      "2.JPG",
+      "3.JPG",
+      "4.JPG",
+      "5.JPG",
+      "6.JPG"
+    ];
+
+    const NOI_DUNG_THU =
+`Chúc mừng sinh nhật vợ iu của anh🎂, chúc em tuổi mới luôn vui vẻ, hạnh phúc và luôn nở nụ cười trên môi. Chúc em luôn thành công trên con đường mình đã chọn.
+
+Cảm ơn em đã ở bên anh suốt quãng thời gian qua dù có phải chịu nhiều buồn phiền. Được ở bên em, anh thật sự rất hạnh phúc🩷, anh rất vui vì đã được đón sinh nhật cùng em trong tư cách là bạn trai 2 năm này. Anh mong rằng sau này chúng mình sẽ còn có thể đón thêm nhiều dịp cùng nhau như vậy nữa. Cùng nhau xây nên mái nhà của CHÚNG MÌNH🏠👫.
+
+Yêu em rất nhiều❤️!`;
+
+    const TOC_DO_DANH_MAY = 42;
+
+    document.getElementById('intro-sender').textContent = DONG_CHU_1;
+    document.getElementById('intro-recipient').textContent = DONG_CHU_2;
+
+    const photoBoxes = document.querySelectorAll('.photo-item');
+    photoBoxes.forEach((box, idx) => {
+      const img = box.querySelector('img');
+      const src = DANH_SACH_ANH[idx];
+      if (!src) {
+        box.style.display = 'none';
+        return;
+      }
+      img.src = src;
+      img.onerror = () => {
+        box.style.display = 'none';
+      };
+    });
+
+    // ==========================================
+    // 1B. TRÁI TIM PIXEL CHẠY TỪ DƯỚI LÊN TRÊN NỀN
+    // ==========================================
+    const heartCanvas = document.getElementById('pixel-hearts-canvas');
+    const hCtx = heartCanvas.getContext('2d');
+    let hWidth = heartCanvas.width = window.innerWidth;
+    let hHeight = heartCanvas.height = window.innerHeight;
+
+    const PIXEL_HEART_MAP = [
+      [0, 1, 1, 0, 0, 0, 1, 1, 0],
+      [1, 2, 1, 1, 0, 1, 1, 1, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1],
+      [0, 1, 1, 1, 1, 1, 1, 1, 0],
+      [0, 0, 1, 1, 1, 1, 1, 0, 0],
+      [0, 0, 0, 1, 1, 1, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0]
+    ];
+
+    const HEART_PALETTES = [
+      { main: '#ff5d96', light: '#ffc2d6', glow: 'rgba(255, 93, 150, 0.55)' },
+      { main: '#ff85b3', light: '#ffe5ee', glow: 'rgba(255, 133, 179, 0.5)' },
+      { main: '#e63e7a', light: '#ffb3cf', glow: 'rgba(230, 62, 122, 0.5)' }
+    ];
+
+    class PixelHeart {
+      constructor(startAtBottom = false) {
+        this.reset(startAtBottom);
+      }
+
+      reset(startAtBottom = false) {
+        this.pixelSize = Math.floor(Math.random() * 2.2) + 2.6;
+        this.baseX = Math.random() * hWidth;
+        this.y = startAtBottom ? hHeight + Math.random() * 140 : Math.random() * hHeight;
+        this.speedY = Math.random() * 1.15 + 0.55;
+        this.swayAmp = Math.random() * 18 + 8;
+        this.swaySpeed = Math.random() * 0.02 + 0.01;
+        this.phase = Math.random() * Math.PI * 2;
+        this.maxAlpha = Math.random() * 0.42 + 0.22;
+        this.palette = HEART_PALETTES[Math.floor(Math.random() * HEART_PALETTES.length)];
+      }
+
+      update() {
+        this.y -= this.speedY;
+        this.phase += this.swaySpeed;
+        if (this.y < -45) {
+          this.reset(true);
+        }
+      }
+
+      draw() {
+        const progressUp = 1 - Math.max(0, Math.min(1, this.y / hHeight));
+        const fadeEdge = this.y < hHeight * 0.18 ? Math.max(0, this.y / (hHeight * 0.18)) : 1;
+        const alpha = this.maxAlpha * (0.45 + 0.55 * progressUp) * fadeEdge;
+        if (alpha <= 0.01) return;
+
+        const x = Math.round(this.baseX + Math.sin(this.phase) * this.swayAmp);
+        const y = Math.round(this.y);
+        const s = this.pixelSize;
+
+        hCtx.save();
+        hCtx.globalAlpha = alpha;
+        hCtx.shadowBlur = 8;
+        hCtx.shadowColor = this.palette.glow;
+
+        for (let r = 0; r < PIXEL_HEART_MAP.length; r++) {
+          for (let c = 0; c < PIXEL_HEART_MAP[r].length; c++) {
+            const cell = PIXEL_HEART_MAP[r][c];
+            if (cell !== 0) {
+              hCtx.fillStyle = cell === 2 ? this.palette.light : this.palette.main;
+              hCtx.fillRect(
+                x + (c - 4) * s,
+                y + (r - 3.5) * s,
+                Math.ceil(s),
+                Math.ceil(s)
+              );
+            }
+          }
+        }
+        hCtx.restore();
+      }
+    }
+
+    const pixelHearts = [];
+    const heartCount = hWidth < 700 ? 20 : 34;
+    for (let i = 0; i < heartCount; i++) {
+      pixelHearts.push(new PixelHeart(false));
+    }
+
+    function animatePixelHearts() {
+      hCtx.clearRect(0, 0, hWidth, hHeight);
+      for (let h of pixelHearts) {
+        h.update();
+        h.draw();
+      }
+      requestAnimationFrame(animatePixelHearts);
+    }
+    animatePixelHearts();
+
+    // ==========================================
+    // 2A. BÁNH KEM DRONE 3 TẦNG SẮC NÉT CÓ SỐ 17 TỪ 4 GÓC
+    // ==========================================
+    const cakeCanvas = document.getElementById('cake-drone-canvas');
+    const cCtx = cakeCanvas.getContext('2d');
+    let cWidth = cakeCanvas.width = window.innerWidth;
+    let cHeight = cakeCanvas.height = window.innerHeight;
+
+    let droneParticles = [];
+    let dronePhaseActive = false;
+    let cakeFormedAt = null;
+    let loginTriggered = false;
+
+    const TEXT_Y_RATIO = 0.34;
+
+    class DroneNode {
+      constructor(targetX, targetY, color, cornerIndex, isNumber17 = false) {
+        const corners = [
+          { x: -40 - Math.random() * 140, y: -40 - Math.random() * 140 },
+          { x: cWidth + 40 + Math.random() * 140, y: -40 - Math.random() * 140 },
+          { x: -40 - Math.random() * 140, y: cHeight + 40 + Math.random() * 140 },
+          { x: cWidth + 40 + Math.random() * 140, y: cHeight + 40 + Math.random() * 140 }
+        ];
+        const startCorner = corners[cornerIndex % 4];
+        this.x = startCorner.x;
+        this.y = startCorner.y;
+        this.targetX = targetX;
+        this.targetY = targetY;
+        this.color = color;
+        this.size = isNumber17 ? 2.25 : 1.95;
+        this.alpha = isNumber17 ? 1 : 0.85;
+        this.ease = Math.random() * 0.026 + 0.019;
+        this.phase = Math.random() * Math.PI * 2;
+        this.settled = false;
+      }
+
+      update() {
+        this.x += (this.targetX - this.x) * this.ease;
+        this.y += (this.targetY - this.y) * this.ease;
+        this.phase += 0.06;
+        if (Math.hypot(this.targetX - this.x, this.targetY - this.y) < 3.5) {
+          this.settled = true;
+        }
+      }
+
+      draw() {
+        const jx = this.settled ? Math.cos(this.phase) * 0.5 : 0;
+        const jy = this.settled ? Math.sin(this.phase) * 0.5 : 0;
+
+        cCtx.save();
+        cCtx.globalAlpha = this.alpha;
+        cCtx.fillStyle = this.color;
+        cCtx.shadowBlur = 8;
+        cCtx.shadowColor = this.color;
+        cCtx.beginPath();
+        cCtx.arc(this.x + jx, this.y + jy, this.size, 0, Math.PI * 2);
+        cCtx.fill();
+        cCtx.restore();
+      }
+    }
+
+    function drawTierShape(oCtx, cx, topY, rx, h, s) {
+      const botY = topY + h;
+      const lipRy = s(12);
+
+      oCtx.beginPath();
+      oCtx.moveTo(cx - rx, topY);
+      oCtx.lineTo(cx - rx, botY);
+      oCtx.ellipse(cx, botY, rx, lipRy, 0, Math.PI, 0, true);
+      oCtx.lineTo(cx + rx, topY);
+      oCtx.stroke();
+
+      oCtx.beginPath();
+      oCtx.ellipse(cx, topY, rx, lipRy, 0, 0, Math.PI * 2);
+      oCtx.stroke();
+
+      oCtx.beginPath();
+      oCtx.ellipse(cx, botY - s(7), rx * 0.995, lipRy * 0.9, 0, 0.08 * Math.PI, 0.92 * Math.PI);
+      oCtx.stroke();
+
+      const waveY = topY + h * 0.52;
+      const waves = Math.max(4, Math.round(rx / s(30)));
+      const stepX = (rx * 1.84) / waves;
+      const startX = cx - rx * 0.92;
+
+      oCtx.beginPath();
+      for (let i = 0; i < waves; i++) {
+        const x0 = startX + i * stepX;
+        const xMid = x0 + stepX * 0.5;
+        const x1 = x0 + stepX;
+        if (i === 0) oCtx.moveTo(x0, waveY);
+        oCtx.quadraticCurveTo(x0 + stepX * 0.25, waveY - s(8.5), xMid, waveY);
+        oCtx.quadraticCurveTo(x0 + stepX * 0.75, waveY + s(8.5), x1, waveY);
+      }
+      oCtx.stroke();
+
+      const dotCount = Math.max(5, Math.round(rx / s(24)));
+      for (let d = 0; d <= dotCount; d++) {
+        const dx = cx - rx * 0.85 + (d / dotCount) * (rx * 1.7);
+        const dyTop = waveY - s(12.5) + ((d % 2) * s(2.8));
+        const dyBot = waveY + s(12.5) - ((d % 2) * s(2.2));
+
+        oCtx.beginPath();
+        oCtx.arc(dx, dyTop, s(3.2), 0, Math.PI * 2);
+        oCtx.stroke();
+
+        oCtx.beginPath();
+        oCtx.arc(dx, dyBot, s(2.8), 0, Math.PI * 2);
+        oCtx.stroke();
+      }
+    }
+
+    function drawBalloonCluster(oCtx, bx, by, s, flip = false) {
+      const dir = flip ? -1 : 1;
+      oCtx.beginPath();
+      oCtx.ellipse(bx, by, s(27), s(35), dir * 0.18, 0, Math.PI * 2);
+      oCtx.stroke();
+      oCtx.beginPath();
+      oCtx.moveTo(bx - dir * s(4), by + s(34));
+      oCtx.lineTo(bx + dir * s(4), by + s(34));
+      oCtx.quadraticCurveTo(bx + dir * s(12), by + s(80), bx + dir * s(30), by + s(116));
+      oCtx.stroke();
+
+      const sx = bx + dir * s(46);
+      const sy = by + s(24);
+      oCtx.beginPath();
+      oCtx.ellipse(sx, sy, s(22), s(28), dir * 0.35, 0, Math.PI * 2);
+      oCtx.stroke();
+      oCtx.beginPath();
+      oCtx.moveTo(sx - dir * s(3), sy + s(27));
+      oCtx.quadraticCurveTo(sx - dir * s(4), sy + s(64), bx + dir * s(25), by + s(112));
+      oCtx.stroke();
+    }
+
+    function drawGiftBox(oCtx, gx, gy, gw, gh, s) {
+      oCtx.strokeRect(gx, gy, gw, gh);
+      oCtx.beginPath();
+      oCtx.moveTo(gx + gw * 0.5, gy);
+      oCtx.lineTo(gx + gw * 0.5, gy + gh);
+      oCtx.moveTo(gx, gy + gh * 0.45);
+      oCtx.lineTo(gx + gw, gy + gh * 0.45);
+      oCtx.stroke();
+      oCtx.beginPath();
+      oCtx.ellipse(gx + gw * 0.5 - s(7), gy - s(5), s(7), s(4.5), -0.3, 0, Math.PI * 2);
+      oCtx.ellipse(gx + gw * 0.5 + s(7), gy - s(5), s(7), s(4.5), 0.3, 0, Math.PI * 2);
+      oCtx.stroke();
+    }
+
+    // Vẽ số "17" bằng nét hình học sắc nét, thẳng đứng, rõ ràng trên đỉnh tầng 1
+    function drawCrispNumber17(oCtx, cx, bottomY, s) {
+      const h = s(52);
+      const topY = bottomY - h;
+
+      oCtx.save();
+      oCtx.lineCap = 'round';
+      oCtx.lineJoin = 'round';
+      oCtx.strokeStyle = '#ffffff';
+      oCtx.lineWidth = s(5.6);
+
+      // Chữ "1": nét móc chéo trên + cột dọc thẳng đứng + chân ngang gọn gàng
+      const x1 = cx - s(24);
+      oCtx.beginPath();
+      oCtx.moveTo(x1 - s(9), topY + s(10));
+      oCtx.lineTo(x1, topY);
+      oCtx.lineTo(x1, bottomY);
+      oCtx.moveTo(x1 - s(8), bottomY);
+      oCtx.lineTo(x1 + s(8), bottomY);
+      oCtx.stroke();
+
+      // Chữ "7": thanh ngang trên + nét xiên dứt khoát xuống dưới
+      const x7Left = cx + s(6);
+      const x7Right = cx + s(35);
+      oCtx.beginPath();
+      oCtx.moveTo(x7Left, topY);
+      oCtx.lineTo(x7Right, topY);
+      oCtx.lineTo(x7Left + s(9), bottomY);
+      oCtx.stroke();
+
+      // Điểm sáng nhỏ trang trí nhẹ trên đầu số 17
+      oCtx.fillStyle = '#ffffff';
+      oCtx.beginPath();
+      oCtx.arc(cx - s(10), topY - s(8), s(2.4), 0, Math.PI * 2);
+      oCtx.arc(cx + s(21), topY - s(9), s(2.6), 0, Math.PI * 2);
+      oCtx.fill();
+
+      oCtx.restore();
+    }
+
+    function buildDroneCake3Tiers() {
+      droneParticles = [];
+      const cx = cWidth / 2;
+      const s = (v) => v * Math.min(Math.max(cHeight / 700, 0.85), 1.24);
+
+      const off = document.createElement('canvas');
+      const oCtx = off.getContext('2d');
+      off.width = cWidth;
+      off.height = cHeight;
+
+      oCtx.lineCap = 'round';
+      oCtx.lineJoin = 'round';
+      oCtx.strokeStyle = '#ffffff';
+      oCtx.lineWidth = s(4.2);
+
+      const baseY = Math.min(cHeight * 0.86, cHeight * TEXT_Y_RATIO + s(350));
+      oCtx.beginPath();
+      oCtx.ellipse(cx, baseY + s(12), s(225), s(22), 0, 0, Math.PI * 2);
+      oCtx.stroke();
+      oCtx.beginPath();
+      oCtx.ellipse(cx, baseY + s(18), s(225), s(22), 0, 0, Math.PI);
+      oCtx.stroke();
+
+      const h3 = s(68);
+      const h2 = s(60);
+      const h1 = s(54);
+
+      const y3Top = baseY - h3;
+      const y2Top = y3Top - h2 + s(10);
+      const y1Top = y2Top - h1 + s(10);
+
+      drawTierShape(oCtx, cx, y3Top, s(180), h3, s);
+      drawTierShape(oCtx, cx, y2Top, s(132), h2, s);
+      drawTierShape(oCtx, cx, y1Top, s(88), h1, s);
+
+      drawBalloonCluster(oCtx, cx - s(174), y2Top - s(44), s, false);
+      drawBalloonCluster(oCtx, cx + s(174), y2Top - s(44), s, true);
+
+      drawGiftBox(oCtx, cx - s(214), baseY - s(34), s(36), s(32), s);
+      drawGiftBox(oCtx, cx - s(170), baseY - s(16), s(34), s(30), s);
+      drawGiftBox(oCtx, cx + s(178), baseY - s(34), s(36), s(32), s);
+      drawGiftBox(oCtx, cx + s(136), baseY - s(16), s(34), s(30), s);
+
+      const num17BottomY = y1Top - s(9);
+      const num17TopBound = num17BottomY - s(66);
+      drawCrispNumber17(oCtx, cx, num17BottomY, s);
+
+      const data = oCtx.getImageData(0, 0, cWidth, cHeight).data;
+      const step = 3;
+      let idx = 0;
+
+      for (let y = 0; y < cHeight; y += step) {
+        for (let x = 0; x < cWidth; x += step) {
+          const i = (y * cWidth + x) * 4;
+          if (data[i + 3] > 110) {
+            const isNumber17 =
+              y <= num17BottomY + s(3) &&
+              y >= num17TopBound &&
+              Math.abs(x - cx) <= s(48);
+            const col = isNumber17
+              ? '#ffffff'
+              : (idx % 3 === 0 ? '#ffc9de' : (idx % 3 === 1 ? '#ff94be' : '#ffe5ee'));
+            droneParticles.push(new DroneNode(x, y, col, idx, isNumber17));
+            idx++;
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // 2B. HẠT BỤI BAY TỪ BÊN TRÁI QUA TẠO CHỮ LIỀN MẠCH
+    // ==========================================
+    const canvas = document.getElementById('birthday-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    const pinkPalette = ['#ffc2d1', '#ffb3c6', '#ff8fab', '#ffe5ec', '#f8ad9d'];
+
+    let dustPoints = [];
+    let ambientDust = [];
+    let birthdayPhaseActive = false;
+    let solidTextAlpha = 0;
+    let textCompletedAt = null;
+    let droneScheduled = false;
+    let currentFontSize = 110;
+
+    class DustPoint {
+      constructor(targetX, targetY) {
+        this.x = -Math.random() * width * 0.75 - 30;
+        this.y = height * 0.2 + Math.random() * height * 0.6;
+        this.targetX = targetX;
+        this.targetY = targetY;
+        this.size = Math.random() * 2 + 1.1;
+        this.color = pinkPalette[Math.floor(Math.random() * pinkPalette.length)];
+        this.ease = Math.random() * 0.028 + 0.018;
+        this.settled = false;
+      }
+
+      update() {
+        this.x += (this.targetX - this.x) * this.ease;
+        this.y += (this.targetY - this.y) * this.ease;
+        if (Math.hypot(this.targetX - this.x, this.targetY - this.y) < 3.5) {
+          this.settled = true;
+        }
+      }
+
+      draw(fadeOutFactor) {
+        if (fadeOutFactor <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = fadeOutFactor;
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 7;
+        ctx.shadowColor = '#ff85a2';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    class AmbientDust {
+      constructor() {
+        this.reset(true);
+      }
+
+      reset(initial = false) {
+        this.x = initial ? Math.random() * width : -15 - Math.random() * 90;
+        this.y = Math.random() * height;
+        this.size = Math.random() * 2.2 + 0.8;
+        this.speedX = Math.random() * 1.6 + 0.5;
+        this.speedY = (Math.random() - 0.5) * 0.45;
+        this.alpha = Math.random() * 0.5 + 0.18;
+        this.color = pinkPalette[Math.floor(Math.random() * pinkPalette.length)];
+      }
+
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x > width + 20) this.reset(false);
+      }
+
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function buildBirthdayTextAndDust() {
+      dustPoints = [];
+      currentFontSize = Math.min(Math.floor(width / 11.5), 112);
+
+      const offCanvas = document.createElement('canvas');
+      const offCtx = offCanvas.getContext('2d');
+      offCanvas.width = width;
+      offCanvas.height = height;
+
+      offCtx.save();
+      offCtx.translate(width / 2, height * TEXT_Y_RATIO);
+      offCtx.rotate((-3.5 * Math.PI) / 180);
+      offCtx.font = `700 ${currentFontSize}px 'Dancing Script', cursive`;
+      offCtx.fillStyle = '#ffffff';
+      offCtx.textAlign = 'center';
+      offCtx.textBaseline = 'middle';
+      offCtx.fillText(CHU_KY_FULL_TRANG, 0, 0);
+      offCtx.restore();
+
+      const data = offCtx.getImageData(0, 0, width, height).data;
+      const step = 6;
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          if (data[(y * width + x) * 4 + 3] > 140) {
+            dustPoints.push(new DustPoint(x, y));
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < 65; i++) {
+      ambientDust.push(new AmbientDust());
+    }
+
+    function drawSolidCalligraphy(alpha) {
+      if (alpha <= 0.005) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(width / 2, height * TEXT_Y_RATIO);
+      ctx.rotate((-3.5 * Math.PI) / 180);
+      ctx.font = `700 ${currentFontSize}px 'Dancing Script', cursive`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const grad = ctx.createLinearGradient(-width * 0.35, -40, width * 0.35, 40);
+      grad.addColorStop(0, '#fff2f6');
+      grad.addColorStop(0.5, '#ff9ebb');
+      grad.addColorStop(1, '#ffd6e6');
+
+      ctx.shadowBlur = 22;
+      ctx.shadowColor = 'rgba(255, 105, 180, 0.75)';
+      ctx.fillStyle = grad;
+      ctx.fillText(CHU_KY_FULL_TRANG, 0, 0);
+      ctx.restore();
+    }
+
+    function animateBirthday(now = performance.now()) {
+      ctx.clearRect(0, 0, width, height);
+      cCtx.clearRect(0, 0, cWidth, cHeight);
+
+      if (dronePhaseActive) {
+        let droneSettled = 0;
+        for (let dp of droneParticles) {
+          dp.update();
+          dp.draw();
+          if (dp.settled) droneSettled++;
+        }
+        if (
+          cakeFormedAt === null &&
+          droneParticles.length > 0 &&
+          droneSettled / droneParticles.length >= 0.85
+        ) {
+          cakeFormedAt = now;
+        }
+        if (!loginTriggered && cakeFormedAt !== null && now - cakeFormedAt >= 3000) {
+          loginTriggered = true;
+          document.getElementById('login-box').classList.add('show');
+        }
+      }
+
+      if (birthdayPhaseActive) {
+        for (let p of ambientDust) {
+          p.update();
+          p.draw();
+        }
+
+        let settledCount = 0;
+        for (let pt of dustPoints) {
+          pt.update();
+          if (pt.settled) settledCount++;
+        }
+
+        const ratio = dustPoints.length > 0 ? settledCount / dustPoints.length : 1;
+        if (ratio >= 0.82 && solidTextAlpha < 1) {
+          solidTextAlpha = Math.min(1, solidTextAlpha + 0.035);
+        }
+
+        drawSolidCalligraphy(solidTextAlpha);
+        const dustFade = Math.max(0, 1 - solidTextAlpha * 0.85);
+        for (let pt of dustPoints) {
+          pt.draw(dustFade);
+        }
+
+        if (solidTextAlpha >= 0.98 && textCompletedAt === null) {
+          textCompletedAt = now;
+        }
+
+        if (!droneScheduled && textCompletedAt !== null && now - textCompletedAt >= 3000) {
+          droneScheduled = true;
+          buildDroneCake3Tiers();
+          dronePhaseActive = true;
+          cakeCanvas.classList.add('active');
+        }
+      }
+
+      requestAnimationFrame(animateBirthday);
+    }
+    requestAnimationFrame(animateBirthday);
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      cWidth = cakeCanvas.width = window.innerWidth;
+      cHeight = cakeCanvas.height = window.innerHeight;
+      hWidth = heartCanvas.width = window.innerWidth;
+      hHeight = heartCanvas.height = window.innerHeight;
+      if (birthdayPhaseActive) {
+        solidTextAlpha = 0.6;
+        buildBirthdayTextAndDust();
+      }
+      if (dronePhaseActive) {
+        buildDroneCake3Tiers();
+      }
+    });
+
+    // ==========================================
+    // 3. TRÌNH TỰ THỜI GIAN CHUẨN XÁC
+    // ==========================================
+    const senderEl = document.getElementById('intro-sender');
+    const recipientWrapEl = document.getElementById('intro-recipient-wrap');
+    const introBoxEl = document.getElementById('intro-dedication');
+
+    setTimeout(() => senderEl.classList.add('visible'), 250);
+    setTimeout(() => recipientWrapEl.classList.add('visible'), 1150);
+
+    setTimeout(() => {
+      introBoxEl.classList.add('fade-out');
+      setTimeout(() => {
+        introBoxEl.style.display = 'none';
+      }, 850);
+
+      buildBirthdayTextAndDust();
+      birthdayPhaseActive = true;
+      canvas.classList.add('active');
+    }, 2050 + 3000);
+
+    // ==========================================
+    // 4. XỬ LÝ MẬT KHẨU 04102025 & THƯ ĐÁNH MÁY
+    // ==========================================
+    const passInput = document.getElementById('password-input');
+    passInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') checkPassword();
+    });
+
+    function checkPassword() {
+      if (passInput.value === MAT_KHAU_DUNG) {
+        document.getElementById('login-box').style.display = 'none';
+        birthdayPhaseActive = false;
+        dronePhaseActive = false;
+        canvas.classList.remove('active');
+        cakeCanvas.classList.remove('active');
+
+        const floatingPhotos = document.getElementById('floating-photos');
+        floatingPhotos.classList.add('active');
+        photoBoxes.forEach((box, index) => {
+          setTimeout(() => {
+            box.classList.add('visible');
+          }, 220 + index * 180);
+        });
+
+        document.getElementById('letter-card').style.display = 'block';
+        startTypewriter();
+      } else {
+        document.getElementById('error-msg').style.display = 'block';
+      }
+    }
+
+    function startTypewriter() {
+      const typedTextEl = document.getElementById('typed-text');
+      const signoffEl = document.getElementById('letter-signoff');
+      const replayBtn = document.getElementById('replay-btn');
+      let i = 0;
+
+      function type() {
+        if (i < NOI_DUNG_THU.length) {
+          typedTextEl.textContent += NOI_DUNG_THU.charAt(i);
+          i++;
+          setTimeout(type, TOC_DO_DANH_MAY);
+        } else {
+          signoffEl.classList.add('visible');
+          setTimeout(() => {
+            replayBtn.classList.add('visible');
+          }, 450);
+        }
+      }
+
+      setTimeout(type, 400);
+    }
+  </script>
+</body>
+</html>
